@@ -1,0 +1,68 @@
+---
+description: "Lighthouse and performance optimization for portfolio sites"
+globs: ""
+alwaysApply: false
+---
+
+# Basic Performance Optimization
+
+## Image Optimization (Biggest Win)
+```tsx
+// Replace ALL Webflow <img> with next/image
+import Image from 'next/image'
+
+<Image
+  src="/images/hero.webp"
+  alt="תיאור בעברית"
+  width={1200}
+  height={800}
+  priority  // Only for above-the-fold images
+/>
+
+// For portfolio grid: priority on first 2-3 items only
+<Image priority={index < 3} />
+```
+
+## Convert Images to WebP Before Adding
+```bash
+# Using sharp CLI
+npx sharp-cli --input images/*.png --output images/ --format webp --quality 80
+```
+
+## Font Optimization
+- Use `next/font/google` (self-hosts, zero CLS)
+- NEVER link to fonts.googleapis.com directly
+- Always set `display: 'swap'`
+
+## CSS Optimization
+```bash
+# Remove unused Webflow base styles
+npx purgecss --css css/webflow.css --content ./*.html --output css/webflow-purged.css
+
+# Minify
+npx cssnano css/webflow-purged.css css/webflow.min.css
+```
+
+## JavaScript Optimization
+- Load webflow.js with `strategy="lazyOnload"`
+- Remove unused Webflow.define() modules from webflow.js
+- Code-split heavy components with `next/dynamic`
+
+```tsx
+import dynamic from 'next/dynamic'
+
+const HeavyComponent = dynamic(() => import('./HeavyComponent'), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded" />,
+  ssr: false,
+})
+```
+
+## Add width/height to ALL Images
+Missing dimensions = CLS (layout shift). Always explicit:
+```html
+<!-- ❌ Causes layout shift -->
+<img src="photo.jpg" />
+
+<!-- ✅ No layout shift -->
+<img src="photo.jpg" width="800" height="600" alt="..." />
+```

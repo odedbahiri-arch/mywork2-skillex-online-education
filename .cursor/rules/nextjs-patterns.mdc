@@ -1,0 +1,82 @@
+---
+description: "Next.js 16 App Router patterns and Vercel deployment"
+globs: "app/**/*.tsx,app/**/*.ts,next.config.*"
+alwaysApply: false
+---
+
+# Next.js Patterns for Webflow Portfolio
+
+## Use Server Components by Default
+```tsx
+// No 'use client' = server component (default, preferred)
+export default async function Page() {
+  return <main>...</main>
+}
+```
+
+Only add `'use client'` for: useState, useEffect, onClick, browser APIs, Webflow JS re-init.
+
+## Font Loading (Zero CLS)
+```tsx
+// app/fonts.ts
+import { Inter } from 'next/font/google'
+
+export const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  weight: ['300', '400', '500', '700'],
+  variable: '--font-inter',
+})
+```
+
+## Root Layout
+```tsx
+// app/layout.tsx
+import { inter } from './fonts'
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" className={inter.variable}>
+      <body className={inter.className}>{children}</body>
+    </html>
+  )
+}
+```
+
+## Image Configuration
+```js
+// next.config.js
+module.exports = {
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'uploads-ssl.webflow.com' },
+      { protocol: 'https', hostname: 'assets-global.website-files.com' },
+    ],
+  },
+}
+```
+
+## Loading Webflow JS Safely
+```tsx
+import Script from 'next/script'
+
+<Script src="/js/webflow.js" strategy="lazyOnload" />
+```
+
+## Static Generation for Portfolio Pages
+```tsx
+// app/projects/[slug]/page.tsx
+export async function generateStaticParams() {
+  return [
+    { slug: 'project-1' },
+    { slug: 'project-2' },
+  ]
+}
+```
+
+## Common Vercel Deploy Fixes
+- `TypeError: Cannot read properties of undefined` → missing `'use client'`
+- `window is not defined` → wrap in `useEffect` or `typeof window !== 'undefined'`
+- Images 404 → check `remotePatterns` in next.config.js
+- CSS not loading → verify import paths in layout.tsx

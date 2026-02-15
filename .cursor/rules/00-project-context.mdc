@@ -1,0 +1,23 @@
+---
+description: "Project context and universal conventions"
+globs: ""
+alwaysApply: true
+---
+
+# Project Context
+
+## Stack
+- Next.js 16 (App Router) deployed on Vercel
+- Webflow exported HTML/CSS/JS converted to Next.js components
+- Tailwind CSS for new components, Webflow CSS kept for converted pages
+
+## Critical Rules
+- Images: use `next/image` with `width`, `height`, and `alt`
+- Self-host all fonts via `next/font` (no external Google Fonts CDN links)
+- Load Webflow JS with `next/script strategy="lazyOnload"`
+- Clean Webflow tracking attributes and badges
+
+## File Naming
+- Components: PascalCase (`HeroSection.tsx`)
+- Pages: lowercase (`app/projects/[slug]/page.tsx`)
+- Utilities: camelCase (`formatDate.ts`)

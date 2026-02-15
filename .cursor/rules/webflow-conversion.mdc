@@ -1,0 +1,67 @@
+---
+description: "Converting Webflow exported HTML/CSS/JS to Next.js React components"
+globs: ""
+alwaysApply: false
+---
+
+# Webflow to Next.js Conversion
+
+## Webflow Export Structure
+```
+export.zip/
+├── index.html, about.html, etc.   # Static pages
+├── css/
+│   ├── normalize.css               # Keep as-is
+│   ├── webflow.css                 # Base styles (~37KB) - run PurgeCSS
+│   └── project.webflow.css         # Custom styles - keep
+├── js/
+│   └── webflow.js                  # ~150KB jQuery runtime - load lazy
+└── images/                         # Convert to WebP, use next/image
+```
+
+## Integration Pattern (cheerio + html-react-parser)
+```tsx
+// Use getStaticProps or generateStaticParams to parse at build time
+import cheerio from 'cheerio'
+import parse, { domToReact } from 'html-react-parser'
+
+// Replace <img> with next/image, <a> with next/link
+const replace = (domNode) => {
+  if (domNode.name === 'img') {
+    return <Image src={domNode.attribs.src} alt={domNode.attribs.alt || ''} 
+                  width={800} height={600} />
+  }
+}
+```
+
+## Cleanup Checklist
+- [ ] Remove `data-wf-site`, `data-wf-page`, `data-wf-domain` attributes
+- [ ] Remove `<meta name="generator" content="Webflow">`
+- [ ] Remove scripts pointing to `*.webflow.com`
+- [ ] Remove Webflow badge HTML
+- [ ] Run PurgeCSS on webflow.css: `npx purgecss --css ./css/webflow.css --content ./*.html`
+- [ ] Load webflow.js with `next/script strategy="lazyOnload"`
+
+## CSS Import Order in layout.tsx
+```tsx
+import '../styles/normalize.css'
+import '../styles/webflow.css'        // Purged base styles
+import '../styles/project.webflow.css' // Project-specific
+```
+
+## webflow.js Modules Safe to Remove
+- `Webflow.define('maps')` — if no Google Maps
+- `Webflow.define('slider')` — if no sliders
+- `Webflow.define('tabs')` — if no tabs
+- `Webflow.define('lightbox')` — if no lightbox
+- ⚠️ KEEP `Webflow.define('touch')` — other widgets depend on it
+
+## Re-initialize Webflow Interactions in React
+```tsx
+useEffect(() => {
+  window.Webflow && window.Webflow.destroy()
+  window.Webflow && window.Webflow.ready()
+  window.Webflow && window.Webflow.require('ix2').init()
+  document.dispatchEvent(new Event('readystatechange'))
+}, [])
+```
